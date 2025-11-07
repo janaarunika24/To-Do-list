@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cute To-Do List App</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap");
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f7f8fc;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      color: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      transition: background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ✅ Overlay for blur + dim effect */
+    body::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(255, 255, 255, 0.4); /* Light dim */
+      backdrop-filter: blur(8px); /* The actual blur! */
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1; /* make sure it's above the blurred background */
+      background: rgba(255, 255, 255, 0.9);
+      padding: 30px 20px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 450px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .wrapper h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .settings {
+      margin-bottom: 20px;
+      padding: 12px;
+      background: #f0f2f6;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .settings label {
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .input-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-container input {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+
+    .input-container input:focus {
+      border-color: #a0c4ff;
+    }
+
+    .input-container button {
+      padding: 12px 20px;
+      border: none;
+      background-color: #a0c4ff;
+      color: white;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .input-container button:hover {
+      background-color: #7daefc;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      padding: 8px 12px;
+      border: none;
+      background: #e0e0e0;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .filter-btn.active {
+      background: #a0c4ff;
+      color: white;
+    }
+
+    #taskList {
+      list-style: none;
+      margin-bottom: 20px;
+    }
+
+    #taskList li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f2f3f8;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      transition: background 0.3s, transform 0.2s;
+    }
+
+    #taskList li:hover {
+      background: #e8e9f3;
+      transform: translateY(-2px);
+    }
+
+    #taskList li span.task-text {
+      flex: 1;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #taskList li span.task-text.completed {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    #taskList li button.delete-btn {
+      background: none;
+      border: none;
+      color: #ff6b6b;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 4px 8px;
+      transition: color 0.3s, transform 0.2s;
+    }
+
+    #taskList li button.delete-btn:hover {
+      color: #ff3b3b;
+      transform: scale(1.1);
+    }
+
+    #clearAllBtn {
+      width: 100%;
+      padding: 10px;
+      background: #ff6b6b;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    #clearAllBtn:hover {
+      background: #ff4a4a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrapper">
+    <h1>🐥 My To-Do List</h1>
+
+    <div class="settings">
+      <h2>Appearance Settings</h2>
+      <label>Background colour: <input type="color" id="bgColorPicker" value="#f7f8fc"></label>
+      <label>Background image:  <input type="file" id="bgImageInput" accept="image/*"></label>
+      <label>Text colour:        <input type="color" id="textColorPicker" value="#333333"></label>
+      <label>Font family:
+        <select id="fontFamilySelect">
+          <option value="Poppins, sans-serif">Poppins</option>
+          <option value="Quicksand, sans-serif">Quicksand</option>
+          <option value="Segoe UI, sans-serif">Segoe UI</option>
+        </select>
+      </label>
+      <label>Font size:
+        <input type="number" id="fontSizeInput" value="16" min="10" max="30"> px
+      </label>
+    </div>
+
+    <div class="input-container">
+      <input type="text" id="taskInput" placeholder="Add a new task…">
+      <button id="addBtn">Add</button>
+    </div>
+
+    <div class="filters">
+      <button data-filter="all" class="filter-btn active">All</button>
+      <button data-filter="pending" class="filter-btn">Pending</button>
+      <button data-filter="completed" class="filter-btn">Completed</button>
+    </div>
+
+    <ul id="taskList"></ul>
+
+    <button id="clearAllBtn">Clear All</button>
+  </div>
+
+  <script>
+    // --- DOM elements ---
+    const taskInput     = document.getElementById('taskInput');
+    const addBtn        = document.getElementById('addBtn');
+    const taskList      = document.getElementById('taskList');
+    const clearAllBtn   = document.getElementById('clearAllBtn');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+
+    const bgColorPicker    = document.getElementById('bgColorPicker');
+    const bgImageInput     = document.getElementById('bgImageInput');
+    const textColorPicker  = document.getElementById('textColorPicker');
+    const fontFamilySelect = document.getElementById('fontFamilySelect');
+    const fontSizeInput    = document.getElementById('fontSizeInput');
+
+    // --- Data storage ---
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    let settings = JSON.parse(localStorage.getItem('todoSettings')) || {
+      bgColor:    '#f7f8fc',
+      bgImage:    '',
+      textColor:  '#333333',
+      fontFamily: 'Poppins, sans-serif',
+      fontSize:    16
+    };
+    let currentFilter = 'all';
+
+    // --- Initialization ---
+    applySettings();
+    renderTasks();
+
+    // --- Event listeners ---
+    addBtn.addEventListener('click', () => {
+      const text = taskInput.value.trim();
+      if (text === '') {
+        alert('Please enter a task!');
+        return;
+      }
+      addTask(text);
+      taskInput.value = '';
+    });
+
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addBtn.click();
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear *all* tasks?')) {
+        tasks = [];
+        saveTasks();
+        renderTasks();
+      }
+    });
+
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.getAttribute('data-filter');
+        renderTasks();
+      });
+    });
+
+    // --- Settings listeners ---
+    bgColorPicker.addEventListener('change', () => {
+      settings.bgColor = bgColorPicker.value;
+      settings.bgImage = ''; // remove background image if colour chosen
+      applySettings();
+      saveSettings();
+    });
+
+    bgImageInput.addEventListener('change', () => {
+      const file = bgImageInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          settings.bgImage = reader.result;
+          applySettings();
+          saveSettings();
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    textColorPicker.addEventListener('change', () => {
+      settings.textColor = textColorPicker.value;
+      applySettings();
+      saveSettings();
+    });
+
+    fontFamilySelect.addEventListener('change', () => {
+      settings.fontFamily = fontFamilySelect.value;
+      applySettings();
+      saveSettings();
+    });
+
+    fontSizeInput.addEventListener('change', () => {
+      const size = parseInt(fontSizeInput.value, 10);
+      if (!isNaN(size) && size >= 10 && size <= 30) {
+        settings.fontSize = size;
+        applySettings();
+        saveSettings();
+      }
+    });
+
+    // --- Task functions ---
+    function addTask(text) {
+      tasks.push({ text, completed: false });
+      saveTasks();
+      renderTasks();
+    }
+
+    function toggleTask(index) {
+      tasks[index].completed = !tasks[index].completed;
+      saveTasks();
+      renderTasks();
+    }
+
+    function deleteTask(index) {
+      tasks.splice(index, 1);
+      saveTasks();
+      renderTasks();
+    }
+
+    function editTask(index) {
+      const newText = prompt('Edit task:', tasks[index].text);
+      if (newText !== null && newText.trim() !== '') {
+        tasks[index].text = newText.trim();
+        saveTasks();
+        renderTasks();
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function saveSettings() {
+      localStorage.setItem('todoSettings', JSON.stringify(settings));
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = '';
+      tasks.forEach((task, index) => {
+        if (
+          (currentFilter === 'pending' && task.completed) ||
+          (currentFilter === 'completed' && !task.completed)
+        ) return;
+
+        const li = document.createElement('li');
+        const span = document.createElement('span');
+        span.className = 'task-text' + (task.completed ? ' completed' : '');
+        span.innerText = task.text;
+        span.addEventListener('click', () => toggleTask(index));
+        span.addEventListener('dblclick', () => editTask(index));
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delete-btn';
+        delBtn.innerText = '×';
+        delBtn.addEventListener('click', () => deleteTask(index));
+
+        li.append(span, delBtn);
+        taskList.appendChild(li);
+      });
+    }
+
+    function applySettings() {
+      if (settings.bgImage) {
+        document.body.style.backgroundImage = `url('${settings.bgImage}')`;
+      } else {
+        document.body.style.backgroundImage = 'none';
+        document.body.style.backgroundColor = settings.bgColor;
+      }
+
+      document.body.style.color = settings.textColor;
+      document.body.style.fontFamily = settings.fontFamily;
+      document.body.style.fontSize = settings.fontSize + 'px';
+
+      bgColorPicker.value = settings.bgColor;
+      textColorPicker.value = settings.textColor;
+      fontFamilySelect.value = settings.fontFamily;
+      fontSizeInput.value = settings.fontSize;
+    }
+  </script>
+</body>
+</html>
